@@ -1,0 +1,84 @@
+#!/bin/sh
+IFACE=wlan0
+CONF=/etc/wpa_supplicant/wpa_supplicant.conf
+CTRL=/run/wpa_supplicant
+WC="/sbin/wpa_cli -p $CTRL -i $IFACE"
+mkdir -p "$CTRL" /etc/wpa_supplicant
+[ -f "$CONF" ] || printf 'ctrl_interface=%s\nupdate_config=1\ncountry=ES\n' "$CTRL" > "$CONF"
+
+ip link set "$IFACE" up 2>/dev/null
+if ! pgrep -x wpa_supplicant >/dev/null 2>&1; then
+  echo "Engegant el wifi..."
+  /sbin/wpa_supplicant -i "$IFACE" -c "$CONF" -B >/dev/null 2>&1
+  sleep 3
+fi
+
+echo "Escanejant xarxes (pot trigar uns segons)..."
+tries=0
+while [ "$tries" -lt 8 ]; do
+  $WC scan >/dev/null 2>&1
+  sleep 4
+  $WC scan_results 2>/dev/null | tail -n +2 \
+    | awk -F'\t' '$5!="" && !seen[$5]++ {print $3"\t"$5}' | sort -rn > /tmp/wifi-scan.txt
+  [ -s /tmp/wifi-scan.txt ] && break
+  printf '.'
+  tries=$((tries+1))
+done
+echo
+
+if [ ! -s /tmp/wifi-scan.txt ]; then
+  echo "No s'ha vist cap xarxa despres de reintentar. Torna-ho a provar."
+  echo "Prem Enter per tancar."; read x; exit 1
+fi
+
+n=0; : > /tmp/wifi-map.txt
+echo; echo "=== Xarxes wifi ==="
+while IFS="$(printf '\t')" read -r sig ssid; do
+  n=$((n+1))
+  printf "%2d) %s  (%s dBm)\n" "$n" "$ssid" "$sig"
+  printf '%d\t%s\n' "$n" "$ssid" >> /tmp/wifi-map.txt
+done < /tmp/wifi-scan.txt
+
+printf '\nNúmero de la xarxa (o escriu l SSID): '
+read -r choice
+ssid=$(awk -F'\t' -v c="$choice" '$1==c{print $2}' /tmp/wifi-map.txt)
+[ -z "$ssid" ] && ssid="$choice"
+
+printf 'Contrasenya de "%s": ' "$ssid"
+read -r psk
+echo "Connectant a $ssid..."
+
+id=$($WC add_network | tail -1)
+$WC set_network "$id" ssid "\"$ssid\"" >/dev/null 2>&1
+if [ -z "$psk" ]; then
+  $WC set_network "$id" key_mgmt NONE >/dev/null 2>&1
+else
+  $WC set_network "$id" psk "\"$psk\"" >/dev/null 2>&1
+fi
+$WC select_network "$id" >/dev/null 2>&1
+$WC enable_network "$id" >/dev/null 2>&1
+$WC save_config >/dev/null 2>&1
+
+state=""; i=0
+while [ $i -lt 20 ]; do
+  state=$($WC status 2>/dev/null | sed -n 's/^wpa_state=//p')
+  [ "$state" = "COMPLETED" ] && break
+  sleep 1; i=$((i+1))
+done
+
+if [ "$state" = "COMPLETED" ]; then
+  echo "Connectat! Demanant IP..."
+  udhcpc -i "$IFACE" -n -q -t 8 >/dev/null 2>&1
+  ipaddr=$(ip -4 addr show "$IFACE" 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1)
+  echo "IP: ${ipaddr:-cap}"
+  if ping -c1 -W3 1.1.1.1 >/dev/null 2>&1; then
+    echo ">>> INTERNET OK :) <<<"
+  else
+    echo "Connectat al wifi pero sense sortida a internet."
+  fi
+else
+  echo "No s ha pogut connectar (estat: $state)."
+  echo "Contrasenya incorrecta? Torna-ho a provar."
+  $WC remove_network "$id" >/dev/null 2>&1
+fi
+echo; echo "Prem Enter per tancar."; read x

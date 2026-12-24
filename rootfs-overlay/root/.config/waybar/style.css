@@ -1,0 +1,26 @@
+* {
+  font-family: "DejaVu Sans", sans-serif;
+  font-size: 15px;
+  min-height: 0;
+}
+window#waybar {
+  background: #1e2030;
+  color: #cad3f5;
+}
+#custom-start, #clock, #network, #bluetooth, #battery {
+  padding: 2px 14px;
+  margin: 2px 2px;
+}
+#custom-start {
+  background: #8aadf4;
+  color: #1e2030;
+  font-weight: bold;
+  border-radius: 6px;
+}
+#clock { font-weight: bold; }
+#network, #bluetooth, #battery {
+  background: #363a4f;
+  border-radius: 6px;
+}
+#battery.warning { background: #eed49f; color: #1e2030; }
+#battery.critical { background: #ed8796; color: #1e2030; }

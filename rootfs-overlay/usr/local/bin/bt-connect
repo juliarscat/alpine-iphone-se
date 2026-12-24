@@ -1,0 +1,45 @@
+#!/bin/sh
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+
+[ -S /run/dbus/system_bus_socket ] || { rm -f /run/dbus/dbus.pid; dbus-daemon --system --fork; sleep 1; }
+if ! pgrep -x bluetoothd >/dev/null 2>&1; then
+  setsid /usr/lib/bluetooth/bluetoothd >/run/btd.log 2>&1 &
+  sleep 2
+fi
+rfkill unblock bluetooth 2>/dev/null
+bluetoothctl power on >/dev/null 2>&1
+bluetoothctl agent on >/dev/null 2>&1
+bluetoothctl default-agent >/dev/null 2>&1
+
+echo "Escanejant dispositius Bluetooth (12 s)... posa'ls en mode d'emparellament."
+bluetoothctl --timeout 12 scan on >/dev/null 2>&1
+
+bluetoothctl devices 2>/dev/null > /tmp/bt-dev.txt
+if [ ! -s /tmp/bt-dev.txt ]; then
+  echo "No s'ha trobat cap dispositiu. Torna-ho a provar."
+  echo "Prem Enter per tancar."; read x; exit 1
+fi
+
+n=0; : > /tmp/bt-map.txt
+echo; echo "=== Dispositius ==="
+while read -r _ mac name; do
+  n=$((n+1))
+  printf "%2d) %s  [%s]\n" "$n" "$name" "$mac"
+  printf '%d\t%s\n' "$n" "$mac" >> /tmp/bt-map.txt
+done < /tmp/bt-dev.txt
+
+printf '\nNúmero del dispositiu (o la MAC): '
+read -r choice
+mac=$(awk -F'\t' -v c="$choice" '$1==c{print $2}' /tmp/bt-map.txt)
+[ -z "$mac" ] && mac="$choice"
+
+echo "Emparellant amb $mac..."
+bluetoothctl pair "$mac" 2>&1 | tail -2
+bluetoothctl trust "$mac" >/dev/null 2>&1
+echo "Connectant..."
+if bluetoothctl connect "$mac" 2>&1 | grep -q "Connection successful"; then
+  echo ">>> CONNECTAT :) <<<"
+else
+  echo "No s'ha pogut connectar. (Alguns auriculars necessiten àudio/pipewire.)"
+fi
+echo; echo "Prem Enter per tancar."; read x

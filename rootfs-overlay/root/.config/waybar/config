@@ -1,0 +1,51 @@
+[
+  {
+    "layer": "top",
+    "position": "top",
+    "height": 36,
+    "spacing": 6,
+    "modules-left": [],
+    "modules-center": ["clock"],
+    "modules-right": ["network", "bluetooth", "battery"],
+    "clock": {
+      "format": "{:%H:%M  %d/%m}",
+      "tooltip": false
+    },
+    "network": {
+      "interface": "wlan0",
+      "format-wifi": "WiFi {signalStrength}%",
+      "format-disconnected": "WiFi off",
+      "format-linked": "WiFi …",
+      "tooltip-format": "{essid} {ipaddr}",
+      "on-click": "foot -e /usr/local/bin/wifi-connect"
+    },
+    "bluetooth": {
+      "format": "BT {status}",
+      "format-on": "BT on",
+      "format-connected": "BT {device_alias}",
+      "format-off": "BT off",
+      "on-click": "foot -e /usr/local/bin/bt-connect"
+    },
+    "battery": {
+      "format": "Bat {capacity}%",
+      "states": { "warning": 20, "critical": 10 }
+    }
+  },
+  {
+    "layer": "top",
+    "position": "bottom",
+    "height": 44,
+    "spacing": 4,
+    "modules-left": ["wlr/taskbar"],
+    "modules-center": [],
+    "modules-right": [],
+    "wlr/taskbar": {
+      "format": "{icon} {title:.14}",
+      "icon-size": 24,
+      "tooltip-format": "{title}",
+      "on-click": "activate",
+      "on-click-middle": "close",
+      "all-outputs": true
+    }
+  }
+]

@@ -1,0 +1,6 @@
+name = "live-desktop"
+
+[payload]
+modules = true
+firmware = true
+tools = ["dropbear", "dropbearkey", "iw", "wpa_supplicant"]

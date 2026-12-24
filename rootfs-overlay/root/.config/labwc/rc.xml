@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme>
+    <cornerRadius>6</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <font place="ActiveWindow">
+      <name>sans</name>
+      <size>16</size>
+    </font>
+    <font place="InactiveWindow">
+      <name>sans</name>
+      <size>16</size>
+    </font>
+  </theme>
+
+  <mouse>
+    <context name="Root">
+      <mousebind button="Left" action="Click">
+        <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
+      <mousebind button="Right" action="Click">
+        <action name="ShowMenu" menu="root-menu"/>
+      </mousebind>
+    </context>
+
+    <context name="Title">
+      <mousebind button="Left" action="Drag">
+        <action name="Move"/>
+      </mousebind>
+      <mousebind button="Left" action="DoubleClick">
+        <action name="ToggleMaximize"/>
+      </mousebind>
+    </context>
+
+    <context name="Close">
+      <mousebind button="Left" action="Press">
+        <action name="Close"/>
+      </mousebind>
+    </context>
+    <context name="Iconify">
+      <mousebind button="Left" action="Press">
+        <action name="Iconify"/>
+      </mousebind>
+    </context>
+    <context name="Maximize">
+      <mousebind button="Left" action="Press">
+        <action name="ToggleMaximize"/>
+      </mousebind>
+    </context>
+    <context name="WindowMenu">
+      <mousebind button="Left" action="Click">
+        <action name="ShowMenu" menu="client-menu"/>
+      </mousebind>
+    </context>
+
+    <context name="Frame">
+      <mousebind button="Left" action="Drag">
+        <action name="Resize"/>
+      </mousebind>
+    </context>
+  </mouse>
+</labwc_config>

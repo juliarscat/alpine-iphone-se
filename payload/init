@@ -1,0 +1,156 @@
+#!/bin/busybox sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+/bin/busybox --install -s /bin 2>/dev/null
+
+mount -t proc   -o nosuid,nodev,noexec proc    /proc
+mount -t sysfs  -o nosuid,nodev,noexec sysfs   /sys
+mount -t devtmpfs -o nosuid           devtmpfs /dev
+mount -t tmpfs  -o nosuid,nodev        tmpfs    /run
+mkdir -p /dev/pts /dev/shm /tmp /var/run /run/user/0
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o nosuid,nodev tmpfs /dev/shm
+exec </dev/console >/dev/console 2>&1
+
+echo "== d79 live desktop: init starting =="
+
+echo ""
+echo "================================================================"
+echo "   DESEMPAQUETANT EL SISTEMA A LA RAM  (triga 1-2 minuts)"
+echo "   La pantalla gairebe no es mou. ES NORMAL. NO REINICIIS!"
+echo "================================================================"
+rm -rf /var/run /var/lock /var/spool 2>/dev/null
+( while :; do printf ' .' > /dev/console 2>/dev/null; sleep 3; done ) &
+DOTPID=$!
+if timeout 360 /opt/busybox tar -C / -xJf /opt/alpine-rootfs.tar.xz; then
+    kill "$DOTPID" 2>/dev/null
+    echo ""
+    echo ">>> Sistema desempaquetat OK. Arrencant l'escriptori..."
+else
+    kill "$DOTPID" 2>/dev/null
+    echo ""
+    echo "WARNING: rootfs unpack failed or timed out ($?)"
+fi
+rm -f /opt/alpine-rootfs.tar.xz
+/bin/busybox --install -s /bin 2>/dev/null
+chmod 0700 /run/user/0 2>/dev/null
+
+echo /bin/modprobe > /proc/sys/kernel/modprobe 2>/dev/null || true
+if [ -e /proc/sys/kernel/hotplug ] && [ -x /usr/libexec/module-hotplug ]; then
+    echo /usr/libexec/module-hotplug > /proc/sys/kernel/hotplug 2>/dev/null || true
+fi
+coldplug() {
+    for a in /sys/bus/*/devices/*/modalias /sys/devices/*/modalias; do
+        [ -r "$a" ] && modprobe -qb "$(cat "$a")" 2>/dev/null
+    done
+}
+( i=0; while [ "$i" -lt 30 ]; do coldplug; sleep 1; i=$((i + 1)); done ) &
+
+( sleep 2
+  for d in /dev/nvme0n1 /dev/nvme0n2 /dev/nvme0n3; do
+      [ -b "$d" ] && blockdev --setro "$d" 2>/dev/null
+  done ) &
+
+sh /usr/libexec/orchard/usb-session 2>&1 || echo 'usb-session failed'
+echo "d79 live desktop up: RAM-only, iOS untouched. host=$(cat /etc/hostname 2>/dev/null)"
+
+export HOME=/root XDG_RUNTIME_DIR=/run/user/0 XDG_CACHE_HOME=/root/.cache
+export XDG_DATA_DIRS=/usr/share:/usr/local/share
+export WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_DRM_NO_ATOMIC=1
+export LIBSEAT_BACKEND=seatd
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus
+mkdir -p /root/.config/labwc /root/.cache /var/cache/fontconfig /run/dbus
+chmod 0700 /run/user/0 2>/dev/null
+
+if [ ! -s /etc/machine-id ]; then
+    { head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n'; echo; } > /etc/machine-id 2>/dev/null
+fi
+[ -s /var/lib/dbus/machine-id ] || { mkdir -p /var/lib/dbus; cp /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null; }
+
+[ -e /root/.config/labwc/autostart ] || printf 'swaybg -c "#1e2030" &\nwaybar &\nwvkbd-mobintl -L 300 &\n' > /root/.config/labwc/autostart
+
+if [ ! -e /etc/fonts/fonts.conf ]; then
+    mkdir -p /etc/fonts
+    cat > /etc/fonts/fonts.conf <<'FC'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <cachedir>/var/cache/fontconfig</cachedir>
+  <match target="pattern"><test name="family"><string>monospace</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans Mono</string></edit></match>
+  <match target="pattern"><test name="family"><string>sans-serif</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans</string></edit></match>
+  <match target="pattern"><test name="family"><string>sans</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>DejaVu Sans</string></edit></match>
+</fontconfig>
+FC
+fi
+
+[ -s /usr/share/mime/mime.cache ] || ( update-mime-database /usr/share/mime >/dev/null 2>&1 & )
+( update-ca-certificates >/dev/null 2>&1 & )
+
+setsid seatd > /run/seatd.log 2>&1 &
+sleep 1
+
+rm -f /run/dbus/pid /run/dbus/system_bus_socket 2>/dev/null
+dbus-daemon --system --fork 2>/dev/null
+dbus-daemon --session --address=unix:path=/run/user/0/bus --fork 2>/dev/null
+sleep 1
+
+if command -v udevd >/dev/null 2>&1; then
+    ( udevd --daemon 2>/dev/null || /sbin/udevd --daemon 2>/dev/null
+      udevadm trigger 2>/dev/null
+      udevadm settle -t 5 2>/dev/null ) &
+    sleep 2
+else
+    export WLR_LIBINPUT_NO_DEVICES=1
+    echo "note: no udev present; compositor starts without input devices"
+fi
+
+rfkill unblock bluetooth 2>/dev/null
+[ -x /usr/lib/bluetooth/bluetoothd ] && setsid /usr/lib/bluetooth/bluetoothd 2>/run/bluetoothd.log &
+
+( k=0; while [ "$k" -lt 40 ] && [ ! -e /sys/class/net/wlan0 ]; do sleep 1; k=$((k + 1)); done
+  if [ -e /sys/class/net/wlan0 ]; then
+      j=0
+      while [ "$j" -lt 12 ]; do
+          pgrep -x wpa_supplicant >/dev/null 2>&1 && break
+          ip link set wlan0 up 2>/dev/null
+          /sbin/wpa_supplicant -i wlan0 -c /etc/wpa_supplicant/wpa_supplicant.conf -B 2>/dev/null
+          sleep 3
+          j=$((j + 1))
+      done
+      if pgrep -x wpa_supplicant >/dev/null 2>&1; then
+          sleep 2
+          /sbin/wpa_cli -p /run/wpa_supplicant -i wlan0 scan >/dev/null 2>&1
+      fi
+  fi ) &
+
+j=0; while [ "$j" -lt 25 ] && [ ! -e /dev/dri/card0 ]; do sleep 1; j=$((j + 1)); done
+echo "--- /dev/dri ---"; ls -l /dev/dri 2>/dev/null || echo "(no /dev/dri card)"
+echo "--- /dev/input ---"; ls /dev/input 2>/dev/null || echo "(no input)"
+
+echo "launching labwc (respawn loop, pixman/drm, seatd) ..."
+( while :; do
+      labwc > /run/labwc.log 2>&1
+      echo "labwc va sortir; rellanco ($(date 2>/dev/null))" >> /run/labwc-respawn.log
+      for c in waybar swaybg wvkbd-mobintl foot netsurf-gtk3 pcmanfm mousepad; do
+          pkill -x "$c" 2>/dev/null
+      done
+      sleep 1
+  done ) &
+
+httpd -p 172.16.42.1:8080 -h /run 2>/dev/null || true
+
+cat <<'EOF'
+================================================================
+init done. Desktop log: cat /run/labwc.log  (http://172.16.42.1:8080/labwc.log)
+Serveis: seatd, udevd, dbus(sys+sess), bluetoothd, wpa_supplicant.
+labwc es rellanca sol si es tanca.
+================================================================
+EOF
+while :; do
+    setsid -c sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1 || true
+    sleep 1
+done
