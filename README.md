@@ -85,3 +85,37 @@ Vegeu [CREDITS.md](CREDITS.md). Res d'això seria possible sense **Orchard Linux
 ## Llicència · License
 
 AGPL-3.0 — vegeu [LICENSE](LICENSE) · see [LICENSE](LICENSE).
+
+## Galeria de proves / Hardware demonstration
+
+Alpine Linux running natively on an iPhone SE (2020),
+with tethered boot and a RAM-based live system.
+
+Tested on real hardware — December 23, 2026.
+
+### Boot and graphical interface
+
+| Linux kernel boot | Initial GUI test | On-screen keyboard |
+| :---: | :---: | :---: |
+| <img src="captures/1%20kernel.webp" width="230"> | <img src="captures/2%20test%20UI.webp" width="230"> | <img src="captures/3%20teclat%20pantalla%20i%20UI.webp" width="230"> |
+
+### Desktop environment and applications
+
+| Application launcher | Catalan desktop menu | Multitasking |
+| :---: | :---: | :---: |
+| <img src="captures/4%20apps.webp" width="230"> | <img src="captures/5%20menu.webp" width="230"> | <img src="captures/6%20navegador%20files%20i%20text.webp" width="230"> |
+
+### Working Internet connectivity
+
+<p align="center">
+  <img src="captures/7%20navegador%20funcionant.webp" width="320">
+</p>
+
+<p align="center">
+  <i>NetSurf browsing Wikipedia on Alpine Linux,
+  running natively on the Apple A13 Bionic.</i>
+</p>
+
+**Successfully tested:** touchscreen, on-screen keyboard,
+graphical applications, Wi-Fi, Bluetooth, battery monitoring
+and Internet connectivity.
