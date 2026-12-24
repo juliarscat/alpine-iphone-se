@@ -8,7 +8,6 @@ touching iOS or the disk. On reboot, everything is wiped.
 
 **Baixa la imatge / Download the image:**
 [Releases](https://github.com/juliarscat/alpine-iphone-se/releases/latest)
-(o `release/linux.bin` dins d'aquest repo).
 
 ---
 
