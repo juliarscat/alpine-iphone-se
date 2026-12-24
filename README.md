@@ -6,7 +6,7 @@ sense tocar iOS ni el disc. En reiniciar, tot s'esborra.
 A Linux (Alpine) desktop that boots **from RAM** on the iPhone SE 2020, without
 touching iOS or the disk. On reboot, everything is wiped.
 
-![release](release/linux.bin) · **Baixa la imatge / Download the image:**
+**Baixa la imatge / Download the image:**
 [Releases](https://github.com/juliarscat/alpine-iphone-se/releases/latest)
 (o `release/linux.bin` dins d'aquest repo).
 
