@@ -97,18 +97,18 @@ Tested on real hardware — December 23, 2026.
 
 | Linux kernel boot | Initial GUI test | On-screen keyboard |
 | :---: | :---: | :---: |
-| <img src="captures/1%20kernel.webp" width="230"> | <img src="captures/2%20test%20UI.webp" width="230"> | <img src="captures/3%20teclat%20pantalla%20i%20UI.webp" width="230"> |
+| <img src="captures/1%20kernel.jpeg" width="230"> | <img src="captures/2%20test%20UI.jpeg" width="230"> | <img src="captures/3%20teclat%20pantalla%20i%20UI.jpeg" width="230"> |
 
 ### Desktop environment and applications
 
 | Application launcher | Catalan desktop menu | Multitasking |
 | :---: | :---: | :---: |
-| <img src="captures/4%20apps.webp" width="230"> | <img src="captures/5%20menu.webp" width="230"> | <img src="captures/6%20navegador%20files%20i%20text.webp" width="230"> |
+| <img src="captures/4%20apps.jpeg" width="230"> | <img src="captures/5%20menu.jpeg" width="230"> | <img src="captures/6%20navegador%20files%20i%20text.jpeg" width="230"> |
 
 ### Working Internet connectivity
 
 <p align="center">
-  <img src="captures/7%20navegador%20funcionant.webp" width="320">
+  <img src="captures/7%20navegador%20funcionant.jpeg" width="320">
 </p>
 
 <p align="center">
